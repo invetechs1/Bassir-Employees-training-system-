@@ -44,6 +44,7 @@ DECLARE
     'critical_roles',
     'succession_candidates',
     'daily_completions',
+    'daily_email_logs',
     'audit_logs'
   ];
 BEGIN
