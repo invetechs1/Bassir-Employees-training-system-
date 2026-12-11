@@ -43,6 +43,7 @@ DECLARE
     'certification_awards',
     'critical_roles',
     'succession_candidates',
+    'daily_completions',
     'audit_logs'
   ];
 BEGIN

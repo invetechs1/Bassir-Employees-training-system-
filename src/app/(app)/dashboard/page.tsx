@@ -3,6 +3,13 @@ import { requireSession } from "@/lib/auth";
 import { can } from "@/lib/rbac";
 import { withTenant } from "@/lib/tenant-db";
 import { getLocale, translator } from "@/lib/i18n";
+import { pickText } from "@/lib/content";
+import {
+  pickDailyTip,
+  computeStreak,
+  trackForCategory,
+  dayKey,
+} from "@/lib/daily";
 import { InstallLibraryButton } from "../training/install-library-button";
 
 function StatCard({ label, value }: { label: string; value: number | string }) {
@@ -16,10 +23,13 @@ function StatCard({ label, value }: { label: string; value: number | string }) {
 
 export default async function DashboardPage() {
   const session = await requireSession();
-  const t = translator(await getLocale());
+  const locale = await getLocale();
+  const t = translator(locale);
 
+  const now = new Date();
+  const since = dayKey(new Date(now.getTime() - 60 * 86_400_000));
   const stats = await withTenant(session.tenantId, async (tx) => {
-    const [employees, programs, activeEnrollments, completions] =
+    const [employees, programs, activeEnrollments, completions, me, dailyRows] =
       await Promise.all([
         tx.user.count({ where: { status: "ACTIVE" } }),
         tx.trainingProgram.count(),
@@ -27,9 +37,28 @@ export default async function DashboardPage() {
           where: { status: { in: ["ENROLLED", "IN_PROGRESS"] } },
         }),
         tx.enrollment.count({ where: { status: "COMPLETED" } }),
+        tx.user.findFirst({
+          where: { id: session.userId },
+          select: { department: { select: { trainingCategory: true } } },
+        }),
+        tx.dailyCompletion.findMany({
+          where: { userId: session.userId, day: { gte: since } },
+          select: { day: true },
+        }),
       ]);
-    return { employees, programs, activeEnrollments, completions };
+    return {
+      employees,
+      programs,
+      activeEnrollments,
+      completions,
+      category: me?.department?.trainingCategory ?? null,
+      doneDays: dailyRows.map((r) => r.day),
+    };
   });
+
+  const dailyTip = pickDailyTip(trackForCategory(stats.category), now);
+  const dailyStreak = computeStreak(stats.doneDays, now);
+  const dailyDoneToday = stats.doneDays.includes(dayKey(now));
 
   return (
     <div>
@@ -72,9 +101,34 @@ export default async function DashboardPage() {
         <StatCard label={t("dash.completions")} value={stats.completions} />
       </div>
 
-      <div className="mt-8 rounded-xl border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-500">
-        {t("dash.more")}
-      </div>
+      {dailyTip ? (
+        <Link
+          href="/training/daily"
+          className="mt-8 block rounded-xl border border-slate-200 bg-white p-6 transition hover:border-brand-300 hover:shadow-sm"
+        >
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-xs font-semibold uppercase tracking-wide text-brand-700">
+              {t("daily.card")}
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700">
+              🔥 {dailyStreak} {t("daily.streak")}
+            </span>
+          </div>
+          <h2 className="mt-2 font-semibold text-slate-900">
+            {pickText(dailyTip.title, dailyTip.titleAr, locale)}
+          </h2>
+          <p className="mt-1 text-sm text-slate-600">
+            💡 {pickText(dailyTip.takeaway, dailyTip.takeawayAr, locale)}
+          </p>
+          <span className="mt-3 inline-block text-sm font-medium text-brand-700">
+            {dailyDoneToday ? `✓ ${t("daily.doneToday")}` : `${t("daily.open")} →`}
+          </span>
+        </Link>
+      ) : (
+        <div className="mt-8 rounded-xl border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-500">
+          {t("dash.more")}
+        </div>
+      )}
     </div>
   );
 }
