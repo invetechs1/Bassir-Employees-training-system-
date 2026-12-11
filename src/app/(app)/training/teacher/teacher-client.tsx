@@ -4,8 +4,10 @@ import { useActionState } from "react";
 import {
   runTeacherAgentAction,
   sendRemindersAction,
+  sendDailyEmailsAction,
   type TeacherRunState,
   type ReminderRunState,
+  type DailyEmailRunState,
 } from "./actions";
 
 export interface TeacherLabels {
@@ -27,10 +29,19 @@ export interface TeacherLabels {
   remindCandidates: string;
   remindNotified: string;
   remindSent: string;
+  dailyTitle: string;
+  dailySubtitle: string;
+  dailyRun: string;
+  dailyRunning: string;
+  dailyResult: string;
+  dailyEmployees: string;
+  dailySent: string;
+  dailySkipped: string;
 }
 
 const initial: TeacherRunState = {};
 const remindInitial: ReminderRunState = {};
+const dailyInitial: DailyEmailRunState = {};
 
 export function TeacherClient({ labels }: { labels: TeacherLabels }) {
   const [state, formAction, pending] = useActionState(
@@ -40,6 +51,10 @@ export function TeacherClient({ labels }: { labels: TeacherLabels }) {
   const [remindState, remindAction, remindPending] = useActionState(
     sendRemindersAction,
     remindInitial
+  );
+  const [dailyState, dailyAction, dailyPending] = useActionState(
+    sendDailyEmailsAction,
+    dailyInitial
   );
 
   return (
@@ -119,6 +134,46 @@ export function TeacherClient({ labels }: { labels: TeacherLabels }) {
                 { label: labels.remindCandidates, value: remindState.summary.candidates },
                 { label: labels.remindNotified, value: remindState.summary.usersNotified },
                 { label: labels.remindSent, value: remindState.summary.emailsSent },
+              ].map((s) => (
+                <div key={s.label} className="rounded-lg border border-slate-200 p-3">
+                  <p className="text-xl font-semibold text-slate-900">{s.value}</p>
+                  <p className="mt-0.5 text-xs text-slate-500">{s.label}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : null}
+      </div>
+
+      <div className="mt-6 border-t border-slate-200 pt-6">
+        <h2 className="text-sm font-semibold text-slate-900">
+          {labels.dailyTitle}
+        </h2>
+        <p className="mt-0.5 text-sm text-slate-500">{labels.dailySubtitle}</p>
+        <form action={dailyAction} className="mt-3">
+          <button
+            type="submit"
+            disabled={dailyPending}
+            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+          >
+            {dailyPending ? labels.dailyRunning : labels.dailyRun}
+          </button>
+        </form>
+        {dailyState.error ? (
+          <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+            {dailyState.error}
+          </p>
+        ) : null}
+        {dailyState.ok && dailyState.summary ? (
+          <div className="mt-3 rounded-xl border border-slate-200 bg-white p-4">
+            <h3 className="text-sm font-semibold text-slate-900">
+              {labels.dailyResult}
+            </h3>
+            <div className="mt-3 grid grid-cols-3 gap-3">
+              {[
+                { label: labels.dailyEmployees, value: dailyState.summary.employees },
+                { label: labels.dailySent, value: dailyState.summary.emailsSent },
+                { label: labels.dailySkipped, value: dailyState.summary.skipped },
               ].map((s) => (
                 <div key={s.label} className="rounded-lg border border-slate-200 p-3">
                   <p className="text-xl font-semibold text-slate-900">{s.value}</p>

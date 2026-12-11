@@ -72,6 +72,8 @@ model Tenant {
   departments          Department[]
   positions            Position[]
   positionPrograms     PositionProgram[]
+  dailyCompletions     DailyCompletion[]
+  dailyEmailLogs       DailyEmailLog[]
   users                User[]
   roles                Role[]
   competencyCategories CompetencyCategory[]
@@ -259,6 +261,8 @@ model User {
   incumbentOf           CriticalRole[]        @relation("RoleIncumbent")
   successionCandidacies SuccessionCandidate[]
   auditLogs             AuditLog[]
+  dailyCompletions      DailyCompletion[]
+  dailyEmailLogs        DailyEmailLog[]
 
   // Email is unique WITHIN a tenant, not globally — the same person may exist
   // in multiple companies.
@@ -717,6 +721,42 @@ model Enrollment {
   @@index([tenantId])
   @@index([userId])
   @@map("enrollments")
+}
+
+/// One row per (employee, day) when the employee completes that day's
+/// development micro-lesson ("يوميات التطوير"). Drives the daily streak.
+model DailyCompletion {
+  id        String   @id @default(cuid())
+  tenantId  String
+  userId    String
+  day       String // "YYYY-MM-DD" (UTC) of the completed day
+  tipId     String // which daily tip was shown
+  createdAt DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, day])
+  @@index([tenantId])
+  @@index([userId])
+  @@map("daily_completions")
+}
+
+/// Throttle log for the daily-development email: one row per (employee, day)
+/// that was emailed, so the daily runner never double-sends.
+model DailyEmailLog {
+  id        String   @id @default(cuid())
+  tenantId  String
+  userId    String
+  day       String // "YYYY-MM-DD" (UTC) the email was sent for
+  createdAt DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, day])
+  @@index([tenantId])
+  @@map("daily_email_logs")
 }
 
 // ---------------------------------------------------------------------------

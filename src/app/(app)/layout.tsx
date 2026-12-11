@@ -12,6 +12,7 @@ import { logoutAction } from "./logout-action";
 const NAV_DEFS: (NavItem & { perm?: PermissionKey; feature?: FeatureKey; owner?: boolean })[] = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/training", label: "Training Programs", group: "Develop", perm: "training.program.read", feature: "training" },
+  { href: "/training/daily", label: "Daily development", group: "Develop", perm: "training.program.read", feature: "training" },
   { href: "/competencies", label: "Competencies", group: "Develop", perm: "competency.read", feature: "competencies" },
   { href: "/certifications", label: "Certifications", group: "Develop", perm: "training.program.read", feature: "certifications" },
   { href: "/people", label: "People", group: "Talent", perm: "user.read", feature: "people" },

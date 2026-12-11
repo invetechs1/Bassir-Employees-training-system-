@@ -58,6 +58,14 @@ export default async function TeacherAgentPage() {
           remindCandidates: t("teacher.remindCandidates"),
           remindNotified: t("teacher.remindNotified"),
           remindSent: t("teacher.remindSent"),
+          dailyTitle: t("teacher.dailyTitle"),
+          dailySubtitle: t("teacher.dailySubtitle"),
+          dailyRun: t("teacher.dailyRun"),
+          dailyRunning: t("teacher.dailyRunning"),
+          dailyResult: t("teacher.dailyResult"),
+          dailyEmployees: t("teacher.dailyEmployees"),
+          dailySent: t("teacher.dailySent"),
+          dailySkipped: t("teacher.dailySkipped"),
         }}
       />
 

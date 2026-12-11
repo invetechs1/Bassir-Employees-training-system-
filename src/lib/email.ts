@@ -154,6 +154,61 @@ This link expires in ${ttlMinutes} minutes. If you didn't request this, you can 
   return { subject, html, text };
 }
 
+/** Build the daily-development email body, styled with the company's branding. */
+export function dailyDevelopmentEmail(params: {
+  companyName: string;
+  userName: string;
+  heading: string; // e.g. "Today's development" (localized)
+  trackLabel: string;
+  title: string;
+  bodyHtml: string;
+  bodyText: string;
+  takeaway: string;
+  openLabel: string;
+  link: string;
+  brand?: EmailBranding;
+}): { subject: string; html: string; text: string } {
+  const {
+    companyName,
+    userName,
+    heading,
+    trackLabel,
+    title,
+    bodyHtml,
+    bodyText,
+    takeaway,
+    openLabel,
+    link,
+    brand,
+  } = params;
+  const btnColor = brand?.color ?? "#2953d9";
+  const subject = `${heading}: ${title}`;
+  const text = `Hi ${userName},
+
+${heading} (${trackLabel})
+
+${title}
+
+${bodyText}
+
+💡 ${takeaway}
+
+${openLabel}: ${link}`;
+  const html = `<div style="font-family:system-ui,Segoe UI,Arial,sans-serif;max-width:520px;margin:auto;color:#0f1729">
+  ${emailHeader(companyName, brand)}
+  <div style="border:1px solid #e3e8f2;border-top:0;padding:24px;border-radius:0 0 12px 12px">
+    <p style="margin:0 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#7a869c">${heading} · ${trackLabel}</p>
+    <h2 style="margin:0 0 10px;font-size:18px;color:#0f1729">${title}</h2>
+    <div style="font-size:14px;line-height:1.6;color:#334155">${bodyHtml}</div>
+    <p style="margin:16px 0;background:#eef2ff;border-radius:8px;padding:10px 12px;font-weight:600;color:#1e3a8a">💡 ${takeaway}</p>
+    <p style="margin:20px 0">
+      <a href="${link}" style="background:${btnColor};color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:600;display:inline-block">${openLabel}</a>
+    </p>
+  </div>
+</div>`;
+  return { subject, html, text };
+}
+
 /** Build the training-reminder email body, styled with the company's branding. */
 export function trainingReminderEmail(params: {
   companyName: string;
